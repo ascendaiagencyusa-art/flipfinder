@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zinc-950">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FlipFinder — Cheap Local Deals You Can Resell</title>
+  <meta name="description" content="Enter your zip code to find underpriced items near you, with live eBay resale prices and estimated profit after fees." />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FlipFinder" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body { -webkit-tap-highlight-color: transparent; }
+    .chip-scroll::-webkit-scrollbar { display: none; } .chip-scroll { scrollbar-width: none; }
+    .fade-in { animation: fade .3s ease-out both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .shimmer { background: linear-gradient(90deg,#18181b 0%,#27272a 50%,#18181b 100%); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
+    @keyframes sh { to { background-position: -200% 0; } }
+    @media (prefers-reduced-motion: reduce) { .fade-in, .shimmer { animation: none; } }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased">
+  <div class="mx-auto max-w-2xl px-4">
+    <header class="sticky top-0 z-30 -mx-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 bg-zinc-950/85 backdrop-blur border-b border-zinc-800/70">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <img src="icons/icon.svg" alt="" class="h-9 w-9 rounded-xl" />
+          <div>
+            <div class="whitespace-nowrap font-extrabold tracking-tight leading-none text-lg">Flip<span class="text-amber-400">Finder</span></div>
+            <div class="hidden sm:block text-[11px] text-zinc-400 leading-tight">Buy low near you. Sell on eBay.</div>
+          </div>
+        </div>
+        <span id="statusPill" class="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-300">Live eBay data</span>
+      </div>
+    </header>
+
+    <main class="pt-5 pb-10">
+      <h1 class="text-3xl sm:text-4xl font-black tracking-tight leading-[1.05]">Find it cheap.<br/><span class="bg-gradient-to-r from-amber-300 to-lime-300 bg-clip-text text-transparent">Flip it for profit.</span></h1>
+      <p class="mt-2 text-sm text-zinc-400">Live listings near your zip, priced against what the same item sells for on eBay right now, with profit after eBay fees.</p>
+
+      <div class="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900 p-1" role="tablist">
+        <button id="tabLocal" role="tab" class="rounded-xl px-3 py-2.5 text-sm font-bold">📍 Local pickup near me</button>
+        <button id="tabEnding" role="tab" class="rounded-xl px-3 py-2.5 text-sm font-bold">⏱️ Auctions ending soon</button>
+      </div>
+
+      <section class="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <label class="col-span-1 text-xs text-zinc-400">Zip code
+            <input id="zip" inputmode="numeric" maxlength="5" placeholder="10001" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-base font-bold tracking-widest text-white outline-none focus:border-amber-400" />
+          </label>
+          <label id="radiusWrap" class="col-span-2 text-xs text-zinc-400">Distance
+            <select id="radius" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-base text-white outline-none focus:border-amber-400">
+              <option value="10">Within 10 miles</option>
+              <option value="25" selected>Within 25 miles</option>
+              <option value="50">Within 50 miles</option>
+              <option value="100">Within 100 miles</option>
+            </select>
+          </label>
+        </div>
+        <label class="block text-xs text-zinc-400">What to look for
+          <input id="q" maxlength="60" placeholder="e.g. lego, nintendo switch, dewalt, airpods" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-base text-white outline-none focus:border-amber-400" />
+        </label>
+        <div class="chip-scroll -mx-4 flex gap-2 overflow-x-auto px-4" id="chips"></div>
+        <div>
+          <div class="text-xs text-zinc-400 mb-2">Max buy price</div>
+          <div class="flex flex-wrap gap-2" id="maxPills"></div>
+        </div>
+      </section>
+
+      <button id="go" class="mt-4 w-full rounded-2xl bg-amber-400 px-4 py-4 text-base font-black text-zinc-950 hover:bg-amber-300 active:scale-[.99] transition disabled:opacity-60">🔎 Find Flips</button>
+      <p id="err" class="hidden mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"></p>
+
+      <section id="loading" class="hidden mt-5 space-y-3" aria-live="polite">
+        <div class="shimmer h-28 rounded-2xl"></div><div class="shimmer h-28 rounded-2xl"></div><div class="shimmer h-28 rounded-2xl"></div>
+        <p class="text-center text-xs text-zinc-400">Checking live listings and pricing each one against eBay…</p>
+      </section>
+
+      <section id="summary" class="hidden mt-6"></section>
+      <section id="results" class="mt-3 space-y-3 scroll-mt-28"></section>
+    </main>
+
+    <footer class="border-t border-zinc-800 py-6 text-[11px] leading-relaxed text-zinc-500 space-y-2">
+      <p><b class="text-zinc-400">How the numbers work:</b> the buy price is the live eBay listing price; for auctions it's the current bid plus shipping to your zip, and the final price can rise. Resale is set conservatively, at the 35th percentile of current matching eBay listings in the same condition, with outliers and "for parts" listings removed. Profit subtracts estimated eBay fees (13.6% + $0.40). "High" confidence means an exact catalog match with 8+ comparable listings.</p>
+      <p>Prices come from live listings, not guaranteed sale prices. Always open the comps and check the item in person before you buy. Not affiliated with eBay.</p>
+    </footer>
+  </div>
+  <div id="toast" class="pointer-events-none fixed bottom-[max(env(safe-area-inset-bottom),1rem)] left-1/2 z-[60] -translate-x-1/2 rounded-full bg-zinc-100 px-4 py-2 text-sm font-bold text-zinc-950 opacity-0 transition-opacity"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
